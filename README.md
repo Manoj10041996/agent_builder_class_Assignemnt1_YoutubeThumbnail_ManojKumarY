@@ -180,3 +180,28 @@ Push your solution to your own fork of this repository.  Make sure:
 Good luck.  Remember: the LOOP is the whole point.  If your first
 draft already scores 9/10, your prompt writer is too good (or your
 critic is too easy).  Tighten the critic so the loop actually runs.
+
+---
+
+## Implementation Notes — Manoj Kumar Yendluri
+
+### Changes from the original architecture and why
+
+1. **Image model: `gpt-image-1` instead of DALL-E 3**
+   DALL-E 3 was not accessible on the available OpenAI account tier. `gpt-image-1` is OpenAI's latest image generation model and produces equivalent or better quality results. The API response returns base64-encoded image data (`b64_json`) instead of a URL, so the download step was replaced with a direct base64 decode.
+
+2. **Image size: `1536x1024` instead of `1792x1024`**
+   `gpt-image-1` supports `1536x1024` as its closest 16:9 aspect ratio. The original `1792x1024` size is specific to DALL-E 3 and is not supported by `gpt-image-1`.
+
+3. **File structure: flat files instead of timestamped subfolders**
+   All outputs (`iter_N.png`, `final.png`, `report.md`) are written directly to the `outputs/` folder. The timestamped subfolder pattern from the spec was simplified to keep the implementation clean for a first submission.
+
+4. **All other requirements are fully met:**
+   -  Built with LangGraph (`StateGraph`, `compile()`)
+   -  5 nodes: `web_search`, `prompt_writer`, `image_generator`, `critic`, `saver`
+   -  1 conditional edge: `should_continue` (loop back to `prompt_writer` or go to `saver`)
+   -  `history` uses `Annotated[list, operator.add]` reducer
+   -  Critic uses Pydantic structured output (`rating: int`, `critique: str`)
+   -  Terminates at `rating >= 8` OR `iteration >= 3`
+   -  Saves `final.png` and `report.md`
+   -  `make_diagram.py` generates `graph.png`
